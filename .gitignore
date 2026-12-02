@@ -1,0 +1,34 @@
+# Dependencies
+**/node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Backup files
+*.bak
+*.backup
+
+# Build and generated outputs
+**/dist/
+**/dist-ssr/
+backend/generated/prisma/
+coverage/
+
+# AI development tools
+.agents/
+.claude/
+.windsurf/
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
