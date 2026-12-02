@@ -88,3 +88,38 @@ npm run build
 ## Attribution
 
 Movie metadata, IMDb ratings, runtimes, and posters are provided by the [OMDb API](https://www.omdbapi.com/) for demonstration purposes.
+
+
+## 📸 Application Screenshots
+
+### Homepage
+![Homepage](screenshots/02-homepage.png)
+
+### User Registration
+![Registration](screenshots/01-registration.png)
+
+### Movie Catalogue
+![Movies](screenshots/03-now-showing.png)
+
+### Movie Details and Showtimes
+![Movie Details](screenshots/08-movie-details.png)
+![Showtimes](screenshots/09-showtimes.png)
+
+### Interactive Seat Selection
+![Seat Selection](screenshots/10-seat-selection.png)
+
+### Real-Time Reservation Countdown
+![Reservation Timer](screenshots/11-reservation-timer.png)
+
+### Live Seat Availability
+![Booked Seats](screenshots/14-booked-seats.png)
+
+### Real-Time Seat Locking
+![Held Seats](screenshots/16-held-seats.png)
+
+### Automatic Seat Release
+![Released Seats](screenshots/17-released-seats.png)
+
+## 📁 Complete Screenshot Gallery
+
+[View all application screenshots](screenshots/)
