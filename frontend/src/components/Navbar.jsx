@@ -1,5 +1,6 @@
 import { useState } from "react";
 import {
+  Clapperboard,
   Film,
   LogOut,
   MapPin,
@@ -29,6 +30,9 @@ export default function Navbar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCity, setSelectedCity] = useState(SUPPORTED_LOCATIONS[0]);
+
+  const isOrganiser =
+    user && (user.role === "ORGANISER" || user.role === "ADMIN");
 
   function handleLogout() {
     logout();
@@ -91,6 +95,16 @@ export default function Navbar() {
               My Bookings
             </NavLink>
           )}
+
+          {isOrganiser && (
+            <NavLink
+              to="/organiser"
+              className={({ isActive }) => (isActive ? "nav-active" : "")}
+            >
+              <Clapperboard size={15} />
+              Organiser
+            </NavLink>
+          )}
         </nav>
 
         <div className="nav-actions">
@@ -147,6 +161,7 @@ export default function Navbar() {
               <span className="user-profile-pill" title={user.email}>
                 <UserRound size={15} />
                 <span>{user.name.split(" ")[0]}</span>
+                {isOrganiser && <small className="role-chip">ORG</small>}
               </span>
 
               <button
@@ -213,6 +228,16 @@ export default function Navbar() {
                 <Ticket size={16} />
                 My Bookings
               </NavLink>
+              {isOrganiser && (
+                <NavLink
+                  to="/organiser"
+                  onClick={() => setMobileOpen(false)}
+                  className={({ isActive }) => (isActive ? "nav-active" : "")}
+                >
+                  <Clapperboard size={16} />
+                  Organiser Studio
+                </NavLink>
+              )}
               <button
                 type="button"
                 className="mobile-logout-btn"

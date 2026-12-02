@@ -16,7 +16,8 @@ import { useAuth } from "../context/AuthContext";
 import api, { getErrorMessage } from "../services/api";
 
 export default function Login({ initialMode = "login" }) {
-  const { user, loading: authLoading, login, register } = useAuth();
+  const { user, loading: authLoading, login, register, registerOrganiser } =
+    useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -24,6 +25,9 @@ export default function Login({ initialMode = "login" }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [inviteCode, setInviteCode] = useState("");
+  const [asOrganiser, setAsOrganiser] = useState(false);
+  const [inviteEnabled, setInviteEnabled] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -39,6 +43,15 @@ export default function Login({ initialMode = "login" }) {
         if (!active) return;
         const list = (res.data.movies || []).filter((m) => m.posterUrl);
         setShowcaseMovies(list.slice(0, 3));
+      })
+      .catch(() => {});
+
+    api
+      .get("/auth/organiser/status")
+      .then((res) => {
+        if (active) {
+          setInviteEnabled(Boolean(res.data?.inviteRegistrationEnabled));
+        }
       })
       .catch(() => {});
 
@@ -95,7 +108,16 @@ export default function Login({ initialMode = "login" }) {
 
     try {
       if (mode === "register") {
-        await register(name.trim(), email.trim(), password);
+        if (asOrganiser && inviteEnabled) {
+          await registerOrganiser(
+            name.trim(),
+            email.trim(),
+            password,
+            inviteCode.trim()
+          );
+        } else {
+          await register(name.trim(), email.trim(), password);
+        }
       } else {
         await login(email.trim(), password);
       }
@@ -268,6 +290,38 @@ export default function Login({ initialMode = "login" }) {
                 </button>
               </div>
             </label>
+
+            {mode === "register" && inviteEnabled && (
+              <>
+                <label className="organiser-checkbox">
+                  <input
+                    type="checkbox"
+                    checked={asOrganiser}
+                    onChange={(e) => setAsOrganiser(e.target.checked)}
+                    disabled={submitting}
+                  />
+                  <span>Register as Organiser (Invite Code required)</span>
+                </label>
+
+                {asOrganiser && (
+                  <label className="form-field">
+                    <span>Organiser Invite Code</span>
+                    <div className="input-wrap">
+                      <ShieldCheck size={17} />
+                      <input
+                        type="password"
+                        name="inviteCode"
+                        placeholder="Enter server invite code"
+                        value={inviteCode}
+                        onChange={(e) => setInviteCode(e.target.value)}
+                        disabled={submitting}
+                        required
+                      />
+                    </div>
+                  </label>
+                )}
+              </>
+            )}
 
             <button
               type="submit"

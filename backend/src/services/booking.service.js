@@ -166,7 +166,7 @@ async function confirmBooking(userId, holdId, key) {
       );
     }
 
-    await client.query(
+    const updatedSeats = await client.query(
       `UPDATE "ShowSeat"
        SET "status" = 'BOOKED',
            "bookingId" = $1,
@@ -175,6 +175,10 @@ async function confirmBooking(userId, holdId, key) {
          AND "status" = 'HELD'`,
       [bookingId, holdId]
     );
+
+    if (updatedSeats.rowCount !== seats.rows.length) {
+      fail(409, "Seat reservation state mismatch");
+    }
 
     await client.query(
       `INSERT INTO "IdempotencyKey"

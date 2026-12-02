@@ -5,6 +5,8 @@ const {
   register,
   login,
   getProfile,
+  getOrganiserProvisionStatus,
+  registerOrganiser,
 } = require("../controllers/auth.controller");
 
 const {
@@ -24,6 +26,8 @@ const authLimiter = rateLimit({
 });
 
 router.post("/register", authLimiter, register);
+router.post("/organiser/register", authLimiter, registerOrganiser);
+router.get("/organiser/status", getOrganiserProvisionStatus);
 router.post("/login", authLimiter, login);
 router.get("/me", authenticate, getProfile);
 

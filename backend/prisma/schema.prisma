@@ -10,6 +10,7 @@ datasource db {
 
 enum Role {
   CUSTOMER
+  ORGANISER
   ADMIN
 }
 
@@ -49,6 +50,8 @@ model User {
   holds           Hold[]
   bookings        Booking[]
   idempotencyKeys IdempotencyKey[]
+  createdMovies   Movie[]
+  createdShows    Show[]
 }
 
 model Movie {
@@ -62,9 +65,11 @@ model Movie {
   bannerUrl   String?
   rating      Float?
   releaseDate DateTime
+  createdBy   String?
   createdAt   DateTime @default(now())
 
-  shows Show[]
+  organiser User?  @relation(fields: [createdBy], references: [id], onDelete: SetNull)
+  shows     Show[]
 }
 
 model Theatre {
@@ -111,10 +116,12 @@ model Show {
   startTime DateTime
   endTime   DateTime
   basePrice Int
+  createdBy String?
   createdAt DateTime @default(now())
 
-  movie  Movie  @relation(fields: [movieId], references: [id])
-  screen Screen @relation(fields: [screenId], references: [id])
+  movie     Movie  @relation(fields: [movieId], references: [id])
+  screen    Screen @relation(fields: [screenId], references: [id])
+  organiser User?  @relation(fields: [createdBy], references: [id], onDelete: SetNull)
 
   showSeats ShowSeat[]
   holds     Hold[]
@@ -122,6 +129,7 @@ model Show {
 
   @@unique([screenId, startTime])
   @@index([movieId, startTime])
+  @@index([createdBy])
 }
 
 model ShowSeat {

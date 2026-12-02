@@ -35,7 +35,7 @@ async function releaseExpiredHolds(client) {
      RETURNING "id"`
   );
 
-  const holdIds = result.rows.map(row => row.id);
+  const holdIds = result.rows.map((row) => row.id);
 
   if (holdIds.length > 0) {
     await client.query(
@@ -58,7 +58,7 @@ async function expireHolds() {
 async function createHold(userId, showId, seatIds) {
   await expireHolds();
 
-  return transaction(async client => {
+  return transaction(async (client) => {
     const show = await client.query(
       `SELECT "id"
        FROM "Show"
@@ -68,10 +68,7 @@ async function createHold(userId, showId, seatIds) {
     );
 
     if (!show.rows.length) {
-      throw serviceError(
-        404,
-        "Show not found or already started"
-      );
+      throw serviceError(404, "Show not found or already started");
     }
 
     const seats = await client.query(
@@ -88,15 +85,8 @@ async function createHold(userId, showId, seatIds) {
       throw serviceError(400, "Invalid seats selected");
     }
 
-    if (
-      seats.rows.some(
-        seat => seat.status !== "AVAILABLE"
-      )
-    ) {
-      throw serviceError(
-        409,
-        "One or more seats are no longer available"
-      );
+    if (seats.rows.some((seat) => seat.status !== "AVAILABLE")) {
+      throw serviceError(409, "One or more seats are no longer available");
     }
 
     const holdId = randomUUID();
@@ -117,7 +107,11 @@ async function createHold(userId, showId, seatIds) {
          clock_timestamp() + INTERVAL '120 seconds',
          clock_timestamp()
        )
-       RETURNING *`,
+       RETURNING *,
+         GREATEST(
+           0,
+           FLOOR(EXTRACT(EPOCH FROM ("expiresAt" - clock_timestamp())) * 1000)
+         )::int AS "remainingMs"`,
       [holdId, userId, showId]
     );
 
@@ -132,10 +126,7 @@ async function createHold(userId, showId, seatIds) {
     );
 
     if (updated.rowCount !== seatIds.length) {
-      throw serviceError(
-        409,
-        "Unable to reserve all selected seats"
-      );
+      throw serviceError(409, "Unable to reserve all selected seats");
     }
 
     return {
@@ -147,14 +138,118 @@ async function createHold(userId, showId, seatIds) {
   });
 }
 
+async function listUserHolds(userId) {
+  await expireHolds();
+
+  const result = await pool.query(
+    `SELECT
+       h."id",
+       h."userId",
+       h."showId",
+       h."status",
+       h."expiresAt",
+       h."createdAt",
+       GREATEST(
+         0,
+         FLOOR(EXTRACT(EPOCH FROM (h."expiresAt" - clock_timestamp())) * 1000)
+       )::int AS "remainingMs",
+       m."id" AS "movieId",
+       m."title" AS "movieTitle",
+       m."posterUrl" AS "posterUrl",
+       m."language" AS "language",
+       m."genre" AS "genre",
+       m."duration" AS "duration",
+       sh."startTime",
+       sh."endTime",
+       sc."name" AS "screenName",
+       th."name" AS "theatreName",
+       th."city" AS "city",
+       COALESCE(
+         (
+           SELECT json_agg(
+             json_build_object(
+               'id', ss."id",
+               'seatLabel', CONCAT(s."row", s."seatNumber"),
+               'price', ss."price",
+               'type', s."type"
+             )
+             ORDER BY s."row", s."seatNumber"
+           )
+           FROM "ShowSeat" ss
+           JOIN "Seat" s ON s."id" = ss."seatId"
+           WHERE ss."holdId" = h."id"
+             AND ss."status" = 'HELD'
+         ),
+         '[]'::json
+       ) AS "seats",
+       COALESCE(
+         (
+           SELECT SUM(ss."price")::int
+           FROM "ShowSeat" ss
+           WHERE ss."holdId" = h."id"
+             AND ss."status" = 'HELD'
+         ),
+         0
+       ) AS "totalAmount"
+     FROM "Hold" h
+     JOIN "Show" sh ON sh."id" = h."showId"
+     JOIN "Movie" m ON m."id" = sh."movieId"
+     JOIN "Screen" sc ON sc."id" = sh."screenId"
+     JOIN "Theatre" th ON th."id" = sc."theatreId"
+     WHERE h."userId" = $1
+       AND h."status" = 'ACTIVE'
+       AND h."expiresAt" > clock_timestamp()
+     ORDER BY h."expiresAt" ASC`,
+    [userId]
+  );
+
+  return result.rows.map((row) => ({
+    ...row,
+    seatIds: (row.seats || []).map((s) => s.id),
+    seatLabels: (row.seats || []).map((s) => s.seatLabel),
+  }));
+}
+
 async function getHold(userId, holdId) {
   await expireHolds();
 
   const result = await pool.query(
-    `SELECT *
-     FROM "Hold"
-     WHERE "id" = $1
-       AND "userId" = $2`,
+    `SELECT
+       h.*,
+       GREATEST(
+         0,
+         FLOOR(EXTRACT(EPOCH FROM (h."expiresAt" - clock_timestamp())) * 1000)
+       )::int AS "remainingMs",
+       COALESCE(
+         (
+           SELECT json_agg(
+             json_build_object(
+               'id', ss."id",
+               'seatLabel', CONCAT(s."row", s."seatNumber"),
+               'price', ss."price",
+               'type', s."type"
+             )
+             ORDER BY s."row", s."seatNumber"
+           )
+           FROM "ShowSeat" ss
+           JOIN "Seat" s ON s."id" = ss."seatId"
+           WHERE ss."holdId" = h."id"
+             AND ss."status" = 'HELD'
+         ),
+         '[]'::json
+       ) AS "seats",
+       COALESCE(
+         (
+           SELECT SUM(ss."price")::int
+           FROM "ShowSeat" ss
+           WHERE ss."holdId" = h."id"
+             AND ss."status" = 'HELD'
+         ),
+         0
+       ) AS "totalAmount"
+     FROM "Hold" h
+     WHERE h."id" = $1
+       AND h."userId" = $2`,
     [holdId, userId]
   );
 
@@ -162,13 +257,18 @@ async function getHold(userId, holdId) {
     throw serviceError(404, "Hold not found");
   }
 
-  return result.rows[0];
+  const row = result.rows[0];
+  return {
+    ...row,
+    seatIds: (row.seats || []).map((s) => s.id),
+    seatLabels: (row.seats || []).map((s) => s.seatLabel),
+  };
 }
 
 async function cancelHold(userId, holdId) {
   await expireHolds();
 
-  return transaction(async client => {
+  return transaction(async (client) => {
     const result = await client.query(
       `UPDATE "Hold"
        SET "status" = 'CANCELLED'
@@ -181,10 +281,7 @@ async function cancelHold(userId, holdId) {
     );
 
     if (!result.rows.length) {
-      throw serviceError(
-        409,
-        "No active reservation found"
-      );
+      throw serviceError(409, "No active reservation found");
     }
 
     await client.query(
@@ -202,6 +299,7 @@ async function cancelHold(userId, holdId) {
 
 module.exports = {
   createHold,
+  listUserHolds,
   getHold,
   cancelHold,
   expireHolds,

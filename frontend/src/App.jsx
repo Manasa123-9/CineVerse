@@ -14,6 +14,7 @@ import Login from "./pages/Login";
 import MovieDetails from "./pages/MovieDetails";
 import SeatBooking from "./pages/SeatBooking";
 import Bookings from "./pages/Bookings";
+import OrganiserDashboard from "./pages/OrganiserDashboard";
 
 import "./App.css";
 
@@ -57,6 +58,15 @@ export default function App() {
                 element={
                   <ProtectedRoute>
                     <Bookings />
+                  </ProtectedRoute>
+                }
+              />
+
+              <Route
+                path="/organiser"
+                element={
+                  <ProtectedRoute roles={["ORGANISER", "ADMIN"]}>
+                    <OrganiserDashboard />
                   </ProtectedRoute>
                 }
               />

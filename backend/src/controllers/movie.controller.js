@@ -1,9 +1,11 @@
 const { pool } = require("../config/db");
+const { expireHolds } = require("../services/hold.service");
 
 function enrichMovie(movie) {
   if (!movie) return movie;
   return {
     ...movie,
+    isOrganiserEvent: Boolean(movie.createdBy),
     ratingSource:
       movie.id?.startsWith("tmdb-") && movie.rating !== null
         ? "OMDb"
@@ -17,7 +19,12 @@ async function getMovies(req, res) {
       `SELECT *
        FROM "Movie"
        ORDER BY
-         CASE WHEN "id" LIKE 'tmdb-%' THEN 0 ELSE 1 END,
+         CASE
+           WHEN "createdBy" IS NOT NULL THEN 0
+           WHEN "id" LIKE 'tmdb-%' THEN 1
+           ELSE 2
+         END,
+         "createdAt" DESC,
          "rating" DESC NULLS LAST,
          "title" ASC`
     );
@@ -65,6 +72,8 @@ async function getMovieById(req, res) {
 
 async function getMovieShows(req, res) {
   try {
+    await expireHolds();
+
     const result = await pool.query(
       `SELECT
         sh."id",
@@ -78,7 +87,13 @@ async function getMovieShows(req, res) {
         COUNT(ss."id")::int AS "capacity",
         COUNT(ss."id") FILTER (
           WHERE ss."status" = 'AVAILABLE'
-        )::int AS "availableSeats"
+        )::int AS "availableSeats",
+        COUNT(ss."id") FILTER (
+          WHERE ss."status" = 'HELD'
+        )::int AS "heldSeats",
+        COUNT(ss."id") FILTER (
+          WHERE ss."status" = 'BOOKED'
+        )::int AS "bookedSeats"
       FROM "Show" sh
       JOIN "Screen" sc
         ON sh."screenId" = sc."id"

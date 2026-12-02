@@ -56,6 +56,18 @@ async function createHold(req, res) {
   }
 }
 
+async function listHolds(req, res) {
+  try {
+    const holds = await holdService.listUserHolds(req.user.id);
+    return res.json({
+      count: holds.length,
+      holds,
+    });
+  } catch (error) {
+    return handleError(error, res);
+  }
+}
+
 async function getHold(req, res) {
   try {
     const hold = await holdService.getHold(
@@ -87,6 +99,7 @@ async function cancelHold(req, res) {
 
 module.exports = {
   createHold,
+  listHolds,
   getHold,
   cancelHold,
 };

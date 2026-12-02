@@ -305,7 +305,8 @@ export default function MovieDetails() {
                       <h3>{group.theatreName}</h3>
                       <p className="theatre-location">
                         <MapPin size={14} />
-                        {group.city} · 60-Seat Auditorium
+                        {group.city} ·{" "}
+                        {group.shows[0]?.capacity ?? 60}-Seat Auditorium
                       </p>
                     </div>
                     <span className="gold-kicker">DEMO SCREENINGS</span>

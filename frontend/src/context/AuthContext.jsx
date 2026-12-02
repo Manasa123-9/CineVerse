@@ -71,6 +71,20 @@ export function AuthProvider({ children }) {
     return response.data.user;
   }
 
+  async function registerOrganiser(name, email, password, inviteCode) {
+    const response = await api.post("/auth/organiser/register", {
+      name,
+      email,
+      password,
+      inviteCode,
+    });
+
+    sessionStorage.setItem("cineverse_token", response.data.token);
+    setUser(response.data.user);
+
+    return response.data.user;
+  }
+
   function logout() {
     sessionStorage.removeItem(
       "cineverse_token"
@@ -86,6 +100,7 @@ export function AuthProvider({ children }) {
         loading,
         login,
         register,
+        registerOrganiser,
         logout,
       }}
     >

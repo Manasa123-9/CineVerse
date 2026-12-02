@@ -191,8 +191,10 @@ export default function Home() {
   }, [movies, language, genreFilter, search]);
 
   const nowShowingMovies = useMemo(() => {
-    const real = movies.filter((m) => m.id.startsWith("tmdb-"));
-    return (real.length >= 5 ? real : movies).slice(0, 5);
+    const priority = movies.filter(
+      (m) => m.isOrganiserEvent || m.id.startsWith("tmdb-")
+    );
+    return (priority.length >= 5 ? priority : movies).slice(0, 5);
   }, [movies]);
 
   const teluguMovies = useMemo(

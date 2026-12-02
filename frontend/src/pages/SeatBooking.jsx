@@ -17,7 +17,7 @@ import {
   Timer,
   Wallet,
 } from "lucide-react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
 import { MoviePoster } from "../components/MovieArtwork";
 import SeatMap from "../components/SeatMap";
@@ -53,6 +53,8 @@ function generateIdempotencyKey() {
 
 export default function SeatBooking() {
   const { id: showId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const resumeHoldIdParam = searchParams.get("holdId") || "";
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
 
@@ -175,44 +177,86 @@ export default function SeatBooking() {
 
     async function restoreState() {
       try {
+        let targetHoldId = resumeHoldIdParam;
+        let savedHoldMeta = null;
+
         const rawHold = sessionStorage.getItem(holdStorageKey);
         if (rawHold) {
-          const saved = JSON.parse(rawHold);
-          if (saved?.userId === user.id && saved?.holdId) {
-            try {
-              const res = await api.get(`/holds/${saved.holdId}`);
-              if (cancelled) return;
-              const serverHold = res.data.hold;
-              const normalizedExpiry = getNormalizedHoldExpiryMs(serverHold);
+          const parsed = JSON.parse(rawHold);
+          if (parsed?.userId === user.id && parsed?.holdId) {
+            savedHoldMeta = parsed;
+            if (!targetHoldId) {
+              targetHoldId = parsed.holdId;
+            }
+          }
+        }
 
-              if (
-                serverHold.status === "ACTIVE" &&
-                normalizedExpiry > Date.now()
-              ) {
-                expiryHandledRef.current = false;
-                setActiveHold({
-                  ...serverHold,
-                  seatIds: saved.seatIds || [],
-                  seatLabels: saved.seatLabels || [],
-                  totalAmount: saved.totalAmount || 0,
-                });
-                setIdempotencyKey(
-                  saved.idempotencyKey || generateIdempotencyKey()
-                );
-                setExpiresAtMs(normalizedExpiry);
-                setNowMs(Date.now());
-                setSelectedSeatIds([]);
-                return;
+        if (targetHoldId) {
+          try {
+            const res = await api.get(`/holds/${targetHoldId}`);
+            if (cancelled) return;
+            const serverHold = res.data.hold;
+            const normalizedExpiry = getNormalizedHoldExpiryMs(serverHold);
+
+            if (
+              serverHold.status === "ACTIVE" &&
+              serverHold.showId === showId &&
+              normalizedExpiry > Date.now()
+            ) {
+              const idemKeyStorage = `cineverse_idem_${serverHold.id}`;
+              let persistedKey = sessionStorage.getItem(idemKeyStorage);
+              if (!persistedKey) {
+                persistedKey =
+                  savedHoldMeta?.holdId === serverHold.id &&
+                  savedHoldMeta?.idempotencyKey
+                    ? savedHoldMeta.idempotencyKey
+                    : generateIdempotencyKey();
+                sessionStorage.setItem(idemKeyStorage, persistedKey);
               }
 
-              sessionStorage.removeItem(holdStorageKey);
-              if (serverHold.status === "EXPIRED") {
-                setNotice(
-                  "Your previous 2-minute reservation expired and seats were released."
-                );
-              }
-            } catch {
-              sessionStorage.removeItem(holdStorageKey);
+              const seatIds =
+                serverHold.seatIds?.length > 0
+                  ? serverHold.seatIds
+                  : savedHoldMeta?.seatIds || [];
+              const seatLabels =
+                serverHold.seatLabels?.length > 0
+                  ? serverHold.seatLabels
+                  : savedHoldMeta?.seatLabels || [];
+              const totalAmount =
+                serverHold.totalAmount || savedHoldMeta?.totalAmount || 0;
+
+              expiryHandledRef.current = false;
+              setActiveHold({
+                ...serverHold,
+                seatIds,
+                seatLabels,
+                totalAmount,
+              });
+              setIdempotencyKey(persistedKey);
+              setExpiresAtMs(normalizedExpiry);
+              setNowMs(Date.now());
+              setSelectedSeatIds([]);
+              return;
+            }
+
+            sessionStorage.removeItem(holdStorageKey);
+            if (resumeHoldIdParam) {
+              setSearchParams({}, { replace: true });
+            }
+            if (serverHold.status === "EXPIRED") {
+              setNotice(
+                "Your previous 2-minute reservation expired and seats were returned to inventory."
+              );
+            } else if (serverHold.status === "CANCELLED") {
+              setNotice("That reservation was already cancelled.");
+            }
+          } catch {
+            sessionStorage.removeItem(holdStorageKey);
+            if (resumeHoldIdParam) {
+              setSearchParams({}, { replace: true });
+              setNotice(
+                "Reservation could not be resumed (expired or unavailable)."
+              );
             }
           }
         }
@@ -234,7 +278,16 @@ export default function SeatBooking() {
     return () => {
       cancelled = true;
     };
-  }, [authLoading, user, holdStorageKey, pendingSeatsKey, confirmedBooking]);
+  }, [
+    authLoading,
+    user,
+    showId,
+    resumeHoldIdParam,
+    setSearchParams,
+    holdStorageKey,
+    pendingSeatsKey,
+    confirmedBooking,
+  ]);
 
   useEffect(() => {
     if (!activeHold || !expiresAtMs) return;
@@ -287,6 +340,11 @@ export default function SeatBooking() {
 
   const heldSeatDetails = useMemo(() => {
     if (!activeHold) return [];
+    if (activeHold.seats?.length > 0) {
+      return [...activeHold.seats].sort((a, b) =>
+        a.seatLabel.localeCompare(b.seatLabel)
+      );
+    }
     const fromGrid = myHoldSeatIds
       .map((id) => seatMapById.get(id))
       .filter(Boolean);
@@ -385,6 +443,7 @@ export default function SeatBooking() {
       setSelectedSeatIds([]);
 
       try {
+        sessionStorage.setItem(`cineverse_idem_${hold.id}`, newKey);
         sessionStorage.setItem(
           holdStorageKey,
           JSON.stringify({
@@ -418,6 +477,10 @@ export default function SeatBooking() {
     try {
       await api.delete(`/holds/${activeHold.id}`);
       sessionStorage.removeItem(holdStorageKey);
+      sessionStorage.removeItem(`cineverse_idem_${activeHold.id}`);
+      if (resumeHoldIdParam) {
+        setSearchParams({}, { replace: true });
+      }
       setActiveHold(null);
       setIdempotencyKey("");
       setExpiresAtMs(0);
@@ -468,6 +531,9 @@ export default function SeatBooking() {
       const rawBooking = res.data.booking;
       setReusedIdempotency(Boolean(res.data.reused));
 
+      const heldSeats =
+        activeHold.seats?.length > 0 ? activeHold.seats : heldSeatDetails;
+
       let enrichedBooking = {
         ...rawBooking,
         movieId: show?.movieId,
@@ -479,7 +545,7 @@ export default function SeatBooking() {
         city: show?.city,
         screenName: show?.screenName,
         startTime: show?.startTime,
-        seats: heldSeatDetails.map((s) => ({
+        seats: heldSeats.map((s) => ({
           seatLabel: s.seatLabel,
           price: s.price || 0,
         })),
@@ -498,6 +564,10 @@ export default function SeatBooking() {
       }
 
       sessionStorage.removeItem(holdStorageKey);
+      sessionStorage.removeItem(`cineverse_idem_${activeHold.id}`);
+      if (resumeHoldIdParam) {
+        setSearchParams({}, { replace: true });
+      }
       setActiveHold(null);
       setExpiresAtMs(0);
       setConfirmedBooking(enrichedBooking);

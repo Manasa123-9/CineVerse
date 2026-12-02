@@ -4,9 +4,8 @@ const QUARTER_HOUR_MS = 15 * 60 * 1000;
 /**
  * Normalizes TIMESTAMP WITHOUT TIME ZONE values returned by pg when the
  * database session timezone (e.g. GMT) differs from the Node process timezone
- * (e.g. Asia/Kolkata +05:30). For an ACTIVE hold (<= 120s old), rounding
- * (clientNowMs - createdMs) to the nearest 15-minute timezone step recovers
- * the exact offset without modifying backend code.
+ * (e.g. Asia/Kolkata +05:30). When server-computed `remainingMs` is supplied,
+ * that is used directly as the authoritative source of truth.
  */
 export function calibrateDbSkewMs(hold, clientNowMs = Date.now()) {
   if (!hold?.createdAt) {
@@ -26,7 +25,7 @@ export function calibrateDbSkewMs(hold, clientNowMs = Date.now()) {
     try {
       sessionStorage.setItem(SKEW_STORAGE_KEY, String(roundedSkew));
     } catch {
-      // Ignore sessionStorage quota or availability errors
+      // Ignore sessionStorage errors
     }
 
     return roundedSkew;
@@ -49,6 +48,11 @@ export function getStoredDbSkewMs() {
 export function getNormalizedHoldExpiryMs(hold, clientNowMs = Date.now()) {
   if (!hold || hold.status !== "ACTIVE") {
     return 0;
+  }
+
+  if (typeof hold.remainingMs === "number" && Number.isFinite(hold.remainingMs)) {
+    calibrateDbSkewMs(hold, clientNowMs);
+    return clientNowMs + Math.max(0, hold.remainingMs);
   }
 
   const expiresMs = Date.parse(hold.expiresAt);

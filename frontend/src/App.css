@@ -3074,3 +3074,257 @@
     border-color: #d4af37;
   }
 }
+
+/* =========================================================
+   Active Holds in My Bookings & Organiser Studio
+   ========================================================= */
+
+.role-chip {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: rgba(212, 175, 55, 0.2);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: var(--gold);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+}
+
+.bookings-subsection-head {
+  margin: 22px 0 12px;
+}
+
+.bookings-subsection-head h2 {
+  margin: 4px 0 0;
+  font-size: 22px;
+}
+
+.active-hold-row {
+  border-color: var(--border-gold-strong);
+  background: radial-gradient(
+      circle at 0% 0%,
+      rgba(212, 175, 55, 0.08),
+      transparent 45%
+    ),
+    var(--surface);
+}
+
+.hold-status-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.status-hold {
+  background: rgba(146, 64, 14, 0.45);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+
+.hold-timer-pill {
+  padding: 4px 10px;
+  border-radius: 3px;
+  background: rgba(212, 175, 55, 0.16);
+  border: 1px solid var(--gold);
+  color: var(--gold);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.hold-timer-pill.urgent {
+  background: rgba(127, 29, 29, 0.5);
+  border-color: #ef4444;
+  color: #fecaca;
+}
+
+.organiser-page {
+  padding-top: 28px;
+  padding-bottom: 52px;
+}
+
+.organiser-success {
+  margin-bottom: 20px;
+  align-items: flex-start;
+}
+
+.organiser-success-body {
+  display: grid;
+  gap: 8px;
+}
+
+.organiser-success-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.organiser-grid {
+  display: grid;
+  grid-template-columns: 460px 1fr;
+  gap: 22px;
+  align-items: start;
+}
+
+.organiser-panel {
+  padding: 22px;
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: grid;
+  gap: 16px;
+}
+
+.organiser-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.organiser-panel-head h2 {
+  margin: 0;
+  font-size: 21px;
+}
+
+.organiser-form {
+  display: grid;
+  gap: 13px;
+}
+
+.organiser-form select {
+  width: 100%;
+  padding: 11px 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-size: 13.5px;
+}
+
+.organiser-form select option {
+  background: #141414;
+  color: #ffffff;
+}
+
+.organiser-two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.capacity-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.organiser-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 12.5px;
+  color: var(--champagne);
+  cursor: pointer;
+}
+
+.organiser-checkbox input {
+  accent-color: var(--gold);
+}
+
+.organiser-events-list {
+  display: grid;
+  gap: 12px;
+}
+
+.organiser-event-card {
+  display: grid;
+  grid-template-columns: 68px 1fr;
+  gap: 16px;
+  padding: 14px;
+  border-radius: 5px;
+  background: var(--bg-black);
+  border: 1px solid var(--border-subtle);
+  align-items: center;
+}
+
+.organiser-event-poster {
+  border-radius: 4px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
+.organiser-event-body {
+  display: grid;
+  gap: 8px;
+}
+
+.organiser-event-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.organiser-event-top h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.organiser-event-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.organiser-event-meta svg {
+  color: var(--gold);
+}
+
+.organiser-inventory-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.organiser-stat-chip {
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: var(--surface);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--champagne);
+}
+
+.organiser-event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 1040px) {
+  .organiser-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .organiser-two-col {
+    grid-template-columns: 1fr;
+  }
+
+  .organiser-event-card {
+    grid-template-columns: 1fr;
+  }
+
+  .organiser-event-poster {
+    max-width: 90px;
+  }
+}

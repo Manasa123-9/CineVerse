@@ -12,6 +12,7 @@ const movieRoutes = require("./routes/movie.routes");
 const showRoutes = require("./routes/show.routes");
 const holdRoutes = require("./routes/hold.routes");
 const bookingRoutes = require("./routes/booking.routes");
+const organiserRoutes = require("./routes/organiser.routes");
 
 if (
   !process.env.JWT_SECRET ||
@@ -76,6 +77,7 @@ app.use("/api/movies", movieRoutes);
 app.use("/api/shows", showRoutes);
 app.use("/api/holds", holdRoutes);
 app.use("/api/bookings", bookingRoutes);
+app.use("/api/organiser", organiserRoutes);
 
 app.use((req, res) => {
   res.status(404).json({

@@ -1,7 +1,9 @@
 const { pool } = require("../config/db");
+const { expireHolds } = require("../services/hold.service");
 
 async function getShowSeats(req, res) {
   try {
+    await expireHolds();
     const showId = req.params.id;
 
     const showResult = await pool.query(
